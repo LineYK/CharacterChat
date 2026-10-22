@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Getter
 public enum AiModel {
-    LLAMA_3_1_8B_INSTANT("llama-3.1-8b-instant", AiProvider.GROQ, 10),
-    LLAMA_4_SCOUT_17B_16E_INSTRUCT("meta-llama/llama-4-scout-17b-16e-instruct", AiProvider.GROQ, 100),
+    // LLAMA_3_1_8B_INSTANT("llama-3.1-8b-instant", AiProvider.GROQ, 10),
+    // LLAMA_4_SCOUT_17B_16E_INSTRUCT("meta-llama/llama-4-scout-17b-16e-instruct", AiProvider.GROQ, 100),
     GPT_OSS_120B("openai/gpt-oss-120b", AiProvider.GROQ, 200),
     GEMINI_3_5_FLASH("gemini-3.5-flash", AiProvider.GOOGLE, 150),
     GEMINI_3_5_FLASH_LITE("gemini-3.5-flash-lite", AiProvider.GOOGLE, 100),
