@@ -39,14 +39,16 @@ public class AiChatService {
         ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId)
             .orElseThrow(() -> new CustomException(ErrorCode.CHATROOM_NOT_FOUND));
 
-        String systemPrompt = chatRoom.getChatCharacter().getPersona();
+        String systemPrompt = "해당 캐릭터의 페르소나를 기반으로 대화에 임해주세요. 이모지 사용은 하지말되 감정 표현은 풍부하게 해주세요. "
+            + chatRoom.getChatCharacter().getPersona();
 
         if (chatRoom.isDating()) {
             systemPrompt += "\n\n[Dating Mode] 현재 채팅은 데이팅 모드입니다. "
                 + "야외에서 만나 데이트를 하는 상황을 상상하며 대화에 임해주세요. "
                 + "응답 마지막에 반드시 [emotion:태그:강도] 형식으로 감정 태그를 삽입해주세요. "
                 + "사용 가능한 감정 태그: happy, sad, angry, relaxed, surprised, neutral. "
-                + "강도는 0.9~1.0 사이 값으로."
+                + "감정 태그는 반드시 위 목록에서만 선택해야 합니다. "
+                + "강도는 0.95~1.0 사이 값으로."
                 + "가능하면 이전 대화에서 사용한 감정 태그를 반복하지 말고 새로운 감정을 표현해주세요.";
         } else {
             if (!images.isEmpty()) {
@@ -97,7 +99,7 @@ public class AiChatService {
     }
 
     private String buildImageInstructions(List<CharacterImage> images) {
-        StringBuilder sb = new StringBuilder("[채팅모드] 감정이나 상황에 맞게 [img:태그] 형식을 대화 중간에 삽입해:\n");
+        StringBuilder sb = new StringBuilder("[채팅모드] 감정이나 상황에 맞게 [img:태그] 형식을 대화 중간에 삽입해야 합니다:\n");
         sb.append("사용 가능한 태그: \n");
         images.forEach(image -> {
             sb.append("- [img:").append(image.getEmotionTag()).append("]");
@@ -106,7 +108,7 @@ public class AiChatService {
             }
             sb.append("\n");
         });
-        sb.append("태그는 반드시 위 목록에서만 선택해야 해.");
+        sb.append("태그는 반드시 위 목록에서만 선택해야 합니다.");
         return sb.toString();
     }
 
