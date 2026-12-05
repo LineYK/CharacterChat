@@ -1,5 +1,7 @@
 package com.lineyk.characterchat.global.storage;
 
+import java.io.InputStream;
+
 import org.springframework.web.multipart.MultipartFile;
 
 public interface FileStorageService {
@@ -11,6 +13,17 @@ public interface FileStorageService {
      * @return 저장된 파일의 접근 가능한 URL
      */
     String upload(MultipartFile file, String directory);
+
+
+    /**
+     * 
+     * @param inputStream
+     * @param contentLength
+     * @param originalFilename
+     * @param directory
+     * @return
+     */
+    String upload(InputStream inputStream, long contentLength, String originalFilename, String directory);
 
     /**
      * 파일을 삭제합니다.

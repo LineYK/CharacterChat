@@ -1,9 +1,11 @@
 package com.lineyk.characterchat.global.storage;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -32,11 +34,20 @@ public class LocalFileStorageService implements FileStorageService {
  
     @Override
     public String upload(MultipartFile file, String directory) {
+        try (InputStream is = file.getInputStream()) {
+            return upload(is, file.getSize(), file.getOriginalFilename(), directory);
+        } catch (IOException e) {
+            log.error("파일 업로드 실패: {}", e.getMessage());
+            throw new CustomException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+
+    @Override
+    public String upload(InputStream inputStream, long contentLength, String originalFilename, String directory) {
         try {
             Path targetDir = rootLocation.resolve(directory);
             Files.createDirectories(targetDir);
 
-            String originalFilename = file.getOriginalFilename();
             String extension = "";
             if (originalFilename != null && originalFilename.contains(".")) {
                 extension = originalFilename.substring(originalFilename.lastIndexOf("."));
@@ -44,7 +55,7 @@ public class LocalFileStorageService implements FileStorageService {
             String storedFilename = UUID.randomUUID() + extension;
 
             Path targetPath = targetDir.resolve(storedFilename);
-            file.transferTo(targetPath.toFile());
+            Files.copy(inputStream, targetPath, StandardCopyOption.REPLACE_EXISTING);
 
             log.info("파일 업로드 성공: {}", targetPath);
             return "/uploads/" + directory + "/" + storedFilename;
@@ -53,7 +64,8 @@ public class LocalFileStorageService implements FileStorageService {
             throw new CustomException(ErrorCode.FILE_UPLOAD_FAILED);
         }   
     }
-
+    
+    
     @Override
     public void delete(String fileUrl) {
         try {
@@ -65,5 +77,4 @@ public class LocalFileStorageService implements FileStorageService {
             log.error("파일 삭제 실패: {}", fileUrl, e);
         }
     }
-    
 }
