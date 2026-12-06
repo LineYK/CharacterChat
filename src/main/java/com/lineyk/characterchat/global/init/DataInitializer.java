@@ -12,6 +12,7 @@ import com.lineyk.characterchat.domain.payment.repository.SubscriptionPlanReposi
 import com.lineyk.characterchat.domain.user.dto.SignupRequest;
 import com.lineyk.characterchat.domain.user.entity.User;
 import com.lineyk.characterchat.domain.user.repository.UserRepository;
+import com.lineyk.characterchat.global.storage.FileStorageService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,14 +22,9 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -42,11 +38,10 @@ public class DataInitializer implements CommandLineRunner {
 
     private final SignupFacade signupApplication;
 
+    private final FileStorageService fileStorageService;
+
     @Value("${admin.password}")
     private String adminPassword;
-
-    @Value("${file.upload-dir}")
-    private String uploadDir;
 
     @Override
     public void run(String... args) throws Exception {
@@ -192,19 +187,9 @@ public class DataInitializer implements CommandLineRunner {
     private String copySeedFile(String characterName, String fileName, String directory) throws IOException {
         ClassPathResource resource = new ClassPathResource("seed/characters/" + characterName + "/" + fileName);
 
-        // 디렉토리 생성
-        Path targetDir = Paths.get(uploadDir, directory);
-        Files.createDirectories(targetDir);
-
-        String extension = fileName.substring(fileName.lastIndexOf("."));
-        String storedName = UUID.randomUUID() + extension;
-        Path targetPath = targetDir.resolve(storedName);
-
         try (InputStream is = resource.getInputStream()) {
-            Files.copy(is, targetPath, StandardCopyOption.REPLACE_EXISTING);
+                return fileStorageService.upload(is, resource.contentLength(), fileName, directory);
         }
-
-        return "/uploads/" + directory + "/" + storedName;
     }
 
     private Map<String, String> copySeedFiles(String characterName, List<String> fileNames) throws IOException {
