@@ -45,18 +45,45 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        if (userRepository.count() > 0)
-            return;
+        User admin = initAdminUser();
+        initCharacters(admin);
+        initCreditPackages();
+        initSubscriptionPlans();
+    }
 
-        SignupRequest adminSignupRequest = new SignupRequest(
-                "admin@chatcharacter.com",
-                adminPassword,
-                "관리자");
+    private String copySeedFile(String characterName, String fileName, String directory) throws IOException {
+        ClassPathResource resource = new ClassPathResource("seed/characters/" + characterName + "/" + fileName);
 
-        signupApplication.signup(adminSignupRequest);
+        try (InputStream is = resource.getInputStream()) {
+                return fileStorageService.upload(is, resource.contentLength(), fileName, directory);
+        }
+    }
 
-        User admin = userRepository.findByEmail(adminSignupRequest.email())
-                .orElseThrow(() -> new RuntimeException("관리자 계정 생성 실패"));
+    private Map<String, String> copySeedFiles(String characterName, List<String> fileNames) throws IOException {
+        Map<String, String> urlMap = new HashMap<>();
+        for (String fileName : fileNames) {
+            String url = copySeedFile(characterName, fileName, "emotions");
+            urlMap.put(fileName, url);
+        }
+        return urlMap;
+    }
+
+    private User initAdminUser() {
+        String adminEmail = "admin@chatcharacter.com";
+        return  userRepository.findByEmail(adminEmail)
+                .orElseGet(() -> {
+                        SignupRequest adminSignupRequest = new SignupRequest(
+                                adminEmail,
+                                adminPassword,
+                                "관리자");
+                        signupApplication.signup(adminSignupRequest);
+                        return userRepository.findByEmail(adminEmail)
+                                .orElseThrow(() -> new RuntimeException("관리자 계정 생성 실패"));
+                });
+    }
+
+    private void initCharacters(User admin) throws IOException {
+        if (chatCharacterRepository.count() > 0) return;
 
         Map<String, String> mihyunImages = copySeedFiles(
             "mihyun", 
@@ -138,6 +165,10 @@ public class DataInitializer implements CommandLineRunner {
         );
 
         characterImageRepository.saveAll(images);
+    }
+
+    private void initCreditPackages() {
+        if (creditPackageRepository.count() > 0) return;
 
         List<CreditPackage> creditPackages = List.of(
                 CreditPackage.builder()
@@ -162,8 +193,11 @@ public class DataInitializer implements CommandLineRunner {
                         .sortOrder(3)
                         .build()
         );
-        
         creditPackageRepository.saveAll(creditPackages);
+    }
+
+    private void initSubscriptionPlans() {
+        if (subscriptionPlanRepository.count() > 0) return;
 
         List<SubscriptionPlan> subscriptionPlans = List.of(
                 SubscriptionPlan.builder()
@@ -182,22 +216,5 @@ public class DataInitializer implements CommandLineRunner {
                         .build()
         );
         subscriptionPlanRepository.saveAll(subscriptionPlans);
-    }
-
-    private String copySeedFile(String characterName, String fileName, String directory) throws IOException {
-        ClassPathResource resource = new ClassPathResource("seed/characters/" + characterName + "/" + fileName);
-
-        try (InputStream is = resource.getInputStream()) {
-                return fileStorageService.upload(is, resource.contentLength(), fileName, directory);
-        }
-    }
-
-    private Map<String, String> copySeedFiles(String characterName, List<String> fileNames) throws IOException {
-        Map<String, String> urlMap = new HashMap<>();
-        for (String fileName : fileNames) {
-            String url = copySeedFile(characterName, fileName, "emotions");
-            urlMap.put(fileName, url);
-        }
-        return urlMap;
     }
 }
