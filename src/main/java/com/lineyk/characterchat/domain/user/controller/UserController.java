@@ -3,6 +3,8 @@ package com.lineyk.characterchat.domain.user.controller;
 import com.lineyk.characterchat.application.user.SignupFacade;
 import com.lineyk.characterchat.domain.user.dto.LoginRequest;
 import com.lineyk.characterchat.domain.user.dto.LoginResponse;
+import com.lineyk.characterchat.domain.user.dto.NicknameChangeRequest;
+import com.lineyk.characterchat.domain.user.dto.PasswordChangeRequest;
 import com.lineyk.characterchat.domain.user.dto.SignupRequest;
 import com.lineyk.characterchat.domain.user.dto.UserResponse;
 import com.lineyk.characterchat.domain.user.entity.User;
@@ -58,5 +60,31 @@ public class UserController {
         User user = userDetails.user();
         long credits = walletService.getAvailableCredits(user.getId());
         return ResponseEntity.ok(UserResponse.from(user, credits));
+    }
+
+    @Operation(
+        summary = "닉네임 변경",
+        description = "현재 로그인한 사용자의 닉네임을 변경합니다."
+    )
+    @PatchMapping("/me/nickname")
+    public ResponseEntity<UserResponse> changeNickname(
+        @AuthenticationPrincipal CustomUserDetails userDetails, 
+        @Valid @RequestBody NicknameChangeRequest request
+    ){
+        UserResponse response = userService.changeNickname(userDetails.user().getId(), request);
+        return ResponseEntity.ok(response);
+    }
+    
+    @Operation(
+        summary = "비밀번호 변경",
+        description = "현재 로그인한 사용자의 비밀번호를 변경합니다."
+    )
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> changePassword(
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        @Valid @RequestBody PasswordChangeRequest request
+    ) {
+        userService.changePassword(userDetails.user().getId(), request);
+        return ResponseEntity.noContent().build();
     }
 }

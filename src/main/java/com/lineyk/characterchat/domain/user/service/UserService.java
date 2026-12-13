@@ -2,6 +2,8 @@ package com.lineyk.characterchat.domain.user.service;
 
 import com.lineyk.characterchat.domain.user.dto.LoginRequest;
 import com.lineyk.characterchat.domain.user.dto.LoginResponse;
+import com.lineyk.characterchat.domain.user.dto.NicknameChangeRequest;
+import com.lineyk.characterchat.domain.user.dto.PasswordChangeRequest;
 import com.lineyk.characterchat.domain.user.dto.SignupRequest;
 import com.lineyk.characterchat.domain.user.dto.UserResponse;
 import com.lineyk.characterchat.domain.user.entity.User;
@@ -11,6 +13,8 @@ import com.lineyk.characterchat.global.auth.jwt.JwtTokenProvider;
 import com.lineyk.characterchat.global.error.CustomException;
 import com.lineyk.characterchat.global.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
+
+import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -50,5 +54,25 @@ public class UserService {
     public void validDuplicatedEmail(String email) {
         boolean isDuplicateEmail = userRepository.existsByEmail(email);
         if (isDuplicateEmail) throw new CustomException(ErrorCode.DUPLICATE_EMAIL);
+    }
+
+    @Transactional
+    public UserResponse changeNickname(UUID userId, NicknameChangeRequest request) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        user.changeNickname(request.nickname());
+        return UserResponse.from(user);
+    }
+
+    @Transactional
+    public void changePassword(UUID userId, PasswordChangeRequest request) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new CustomException(ErrorCode.INVALID_PASSWORD);
+        }
+
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
     }
 }

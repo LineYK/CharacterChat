@@ -50,4 +50,12 @@ public class User {
         this.password = password;
         this.role = role != null ? role : Role.USER;
     }
+
+    public void changeNickname(String newNickname) {
+        this.nickname = newNickname;
+    }
+
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
 }
