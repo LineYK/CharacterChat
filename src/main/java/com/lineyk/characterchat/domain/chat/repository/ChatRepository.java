@@ -1,6 +1,7 @@
 package com.lineyk.characterchat.domain.chat.repository;
 
 import com.lineyk.characterchat.domain.chat.entity.Chat;
+import com.lineyk.characterchat.domain.chat.entity.ChatMode;
 import com.lineyk.characterchat.domain.chat.entity.ChatProcessStatus;
 import com.lineyk.characterchat.domain.chat.entity.ChatRoom;
 
@@ -17,5 +18,9 @@ public interface ChatRepository extends JpaRepository<Chat, UUID> {
     List<Chat> findTop10ByChatRoomAndProcessStatusOrderByCreatedAtDesc(ChatRoom chatRoom, ChatProcessStatus processStatus);
 
     List<Chat> findByProcessStatusAndCreatedAtBefore(ChatProcessStatus processStatus, LocalDateTime cutoff);
+
+    List<Chat> findByChatRoomAndProcessStatusOrderByCreatedAtAsc(ChatRoom chatRoom, ChatProcessStatus processStatus);
+
+    List<Chat> findByChatRoomAndModeAndProcessStatusOrderByCreatedAtAsc(ChatRoom chatRoom, ChatMode mode, ChatProcessStatus processStatus);
     
 }

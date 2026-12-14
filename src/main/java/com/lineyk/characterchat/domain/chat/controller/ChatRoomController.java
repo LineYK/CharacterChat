@@ -7,6 +7,7 @@ import com.lineyk.characterchat.domain.chat.dto.ChatMessage;
 import com.lineyk.characterchat.domain.chat.dto.ChatRoomCreateRequest;
 import com.lineyk.characterchat.domain.chat.dto.ChatRoomResponse;
 import com.lineyk.characterchat.domain.chat.dto.DatingStartResponse;
+import com.lineyk.characterchat.domain.chat.entity.ChatMode;
 import com.lineyk.characterchat.domain.chat.service.ChatRoomService;
 import com.lineyk.characterchat.global.auth.security.CustomUserDetails;
 
@@ -64,8 +65,12 @@ public class ChatRoomController {
     }
 
     @GetMapping("/{id}/messages")
-    public ResponseEntity<List<ChatMessage>> getChatMessages(@PathVariable("id") UUID id, @AuthenticationPrincipal CustomUserDetails userDetails) {
-        List<ChatMessage> messages = chatFacade.getChatMessages(id, userDetails.user());
+    public ResponseEntity<List<ChatMessage>> getChatMessages(
+        @PathVariable("id") UUID id, 
+        @AuthenticationPrincipal CustomUserDetails userDetails,
+        @RequestParam(required = false) ChatMode mode
+    ) {
+        List<ChatMessage> messages = chatFacade.getChatMessages(id, userDetails.user(), mode);
         return ResponseEntity.ok(messages);
     }
 

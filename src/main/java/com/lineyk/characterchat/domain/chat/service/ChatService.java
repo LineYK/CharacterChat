@@ -3,6 +3,7 @@ package com.lineyk.characterchat.domain.chat.service;
 import com.lineyk.characterchat.domain.chat.dto.AffinityData;
 import com.lineyk.characterchat.domain.chat.dto.ChatMessage;
 import com.lineyk.characterchat.domain.chat.entity.Chat;
+import com.lineyk.characterchat.domain.chat.entity.ChatMode;
 import com.lineyk.characterchat.domain.chat.entity.ChatProcessStatus;
 import com.lineyk.characterchat.domain.chat.entity.ChatRoom;
 import com.lineyk.characterchat.domain.chat.entity.Sender;
@@ -51,7 +52,7 @@ public class ChatService {
         return ChatMessage.from(chat);
     }
 
-    public List<Chat> getChatMessages(UUID chatRoomId, User user) {
+    public List<Chat> getChatMessages(UUID chatRoomId, User user, ChatMode mode) {
         ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId)
             .orElseThrow(() -> new CustomException(ErrorCode.CHATROOM_NOT_FOUND));
 
@@ -59,7 +60,8 @@ public class ChatService {
             throw new CustomException(ErrorCode.CHATROOM_ACCESS_DENIED);
         }
 
-        return chatRepository.findByChatRoomOrderByCreatedAtAsc(chatRoom);
+        return mode == null ? chatRepository.findByChatRoomAndProcessStatusOrderByCreatedAtAsc(chatRoom, ChatProcessStatus.PROCESSED) 
+            : chatRepository.findByChatRoomAndModeAndProcessStatusOrderByCreatedAtAsc(chatRoom, mode, ChatProcessStatus.PROCESSED);
     }
 
     @Transactional

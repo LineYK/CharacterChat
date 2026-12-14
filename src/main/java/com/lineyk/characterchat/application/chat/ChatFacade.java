@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.lineyk.characterchat.domain.chat.entity.Chat;
+import com.lineyk.characterchat.domain.chat.entity.ChatMode;
 import com.lineyk.characterchat.domain.chat.entity.ChatRoom;
 import com.lineyk.characterchat.domain.chat.entity.Sender;
 import com.lineyk.characterchat.domain.chat.dto.AffinityData;
@@ -62,20 +63,23 @@ public class ChatFacade {
         return saved;
     }
 
-    public List<ChatMessage> getChatMessages(UUID chatRoomId, User user) {
-        List<Chat> chats = chatService.getChatMessages(chatRoomId, user);
+    public List<ChatMessage> getChatMessages(UUID chatRoomId, User user, ChatMode mode) {
+        List<Chat> chats = chatService.getChatMessages(chatRoomId, user, mode);
 
-        List<CharacterImage> images = characterImageRepository.findByChatRoomId(chatRoomId);
-        Map<String, String> tagToUrlMap = ImageTagParser.buildTagToImageUrlMap(images);
+        if (mode == ChatMode.CHAT) {
+            List<CharacterImage> images = characterImageRepository.findByChatRoomId(chatRoomId);
+            Map<String, String> tagToUrlMap = ImageTagParser.buildTagToImageUrlMap(images);
 
-        return chats.stream()
-                .map(chat -> {
-                    if (chat.getSenderType() == Sender.CHARACTER) {
-                        List<MessageSegment> segments = ImageTagParser.parse(chat.getMessage(), tagToUrlMap);
-                        return ChatMessage.fromAi(chat, segments);
-                    }
-                    return ChatMessage.from(chat);
-                }).toList();
+            return chats.stream()
+                    .map(chat -> {
+                        if (chat.getSenderType() == Sender.CHARACTER) {
+                            List<MessageSegment> segments = ImageTagParser.parse(chat.getMessage(), tagToUrlMap);
+                            return ChatMessage.fromAi(chat, segments);
+                        }
+                        return ChatMessage.from(chat);
+                    }).toList();
+        }
+        return chats.stream().map(ChatMessage::from).toList();
     }
 
     public AffinityData getAffinity(UUID chatRoomId, User user) {
