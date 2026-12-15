@@ -17,17 +17,18 @@ import com.lineyk.characterchat.domain.chat.dto.AffinityData;
 import com.lineyk.characterchat.domain.chat.dto.ChatMessage;
 import com.lineyk.characterchat.domain.chat.dto.ChatRequest;
 import com.lineyk.characterchat.domain.chat.dto.DatingStartResponse;
+import com.lineyk.characterchat.domain.chat.dto.EmotionData;
 import com.lineyk.characterchat.domain.chat.dto.MessageSegment;
 import com.lineyk.characterchat.domain.chat.event.ChatSavedEvent;
 import com.lineyk.characterchat.domain.chat.service.ChatRoomService;
 import com.lineyk.characterchat.domain.chat.service.ChatService;
-import com.lineyk.characterchat.domain.chatcharacter.entity.CharacterImage;
 import com.lineyk.characterchat.domain.chatcharacter.entity.ChatCharacter;
 import com.lineyk.characterchat.domain.chatcharacter.repository.CharacterImageRepository;
 import com.lineyk.characterchat.domain.user.entity.User;
 import com.lineyk.characterchat.domain.wallet.service.WalletService;
 import com.lineyk.characterchat.global.error.CustomException;
 import com.lineyk.characterchat.global.error.ErrorCode;
+import com.lineyk.characterchat.global.util.EmotionTagParser;
 import com.lineyk.characterchat.global.util.ImageTagParser;
 
 import lombok.RequiredArgsConstructor;
@@ -66,20 +67,22 @@ public class ChatFacade {
     public List<ChatMessage> getChatMessages(UUID chatRoomId, User user, ChatMode mode) {
         List<Chat> chats = chatService.getChatMessages(chatRoomId, user, mode);
 
-        if (mode == ChatMode.CHAT) {
-            List<CharacterImage> images = characterImageRepository.findByChatRoomId(chatRoomId);
-            Map<String, String> tagToUrlMap = ImageTagParser.buildTagToImageUrlMap(images);
+        Map<String, String> tagToUrlMap = (mode == ChatMode.DATING)
+                ? Map.of()
+                : ImageTagParser.buildTagToImageUrlMap(characterImageRepository.findByChatRoomId(chatRoomId));
 
-            return chats.stream()
-                    .map(chat -> {
-                        if (chat.getSenderType() == Sender.CHARACTER) {
-                            List<MessageSegment> segments = ImageTagParser.parse(chat.getMessage(), tagToUrlMap);
-                            return ChatMessage.fromAi(chat, segments);
-                        }
+        return chats.stream()
+                .map(chat -> {
+                    if (chat.getSenderType() != Sender.CHARACTER) {
                         return ChatMessage.from(chat);
-                    }).toList();
-        }
-        return chats.stream().map(ChatMessage::from).toList();
+                    }
+                    if (chat.getMode() == ChatMode.DATING) {
+                        EmotionData emotion = EmotionTagParser.parse(chat.getMessage());
+                        return ChatMessage.fromAi(chat, emotion);
+                    }
+                    List<MessageSegment> segments = ImageTagParser.parse(chat.getMessage(), tagToUrlMap);
+                    return ChatMessage.fromAi(chat, segments);
+                }).toList();
     }
 
     public AffinityData getAffinity(UUID chatRoomId, User user) {
@@ -89,17 +92,17 @@ public class ChatFacade {
         boolean datingAvailable = chatCharacter.isDatingEnabled() && chatRoom.isDatingAvailable();
 
         return new AffinityData(
-            chatRoom.getAffinityScore(), 
-            chatRoom.getNextThreshold(), 
-            datingAvailable
-        );
+                chatRoom.getAffinityScore(),
+                chatRoom.getNextThreshold(),
+                datingAvailable);
     }
 
     @Transactional
     public DatingStartResponse startDating(UUID chatRoomId, User user) {
         ChatRoom chatRoom = chatRoomService.findChatRoomWithAuth(chatRoomId, user);
         ChatCharacter chatCharacter = chatRoom.getChatCharacter();
-        if (!chatCharacter.isDatingEnabled() || !chatRoom.isDatingAvailable() || chatCharacter.getVrmModelUrl() == null) {
+        if (!chatCharacter.isDatingEnabled() || !chatRoom.isDatingAvailable()
+                || chatCharacter.getVrmModelUrl() == null) {
             throw new CustomException(ErrorCode.DATING_NOT_AVAILABLE);
         }
         chatRoom.startDating();
