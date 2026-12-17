@@ -1,5 +1,6 @@
 package com.lineyk.characterchat.domain.chat.dto;
 
+import com.lineyk.characterchat.domain.chat.entity.ChatMode;
 import com.lineyk.characterchat.domain.chat.entity.ChatRoom;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,6 +14,7 @@ public record ChatRoomResponse(
         UUID id,
         String characterName,
         String summaryMessage,
+        ChatMode chatMode,
         boolean isCreated,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
@@ -21,6 +23,7 @@ public record ChatRoomResponse(
                 chatRoom.getId(),
                 chatRoom.getChatCharacter().getName(),
                 chatRoom.getSummaryMessage(),
+                chatRoom.getCurrentMode(),
                 true,
                 chatRoom.getCreatedAt(),
                 chatRoom.getUpdatedAt());
@@ -30,6 +33,7 @@ public record ChatRoomResponse(
                 chatRoom.getId(),
                 chatRoom.getChatCharacter().getName(),
                 chatRoom.getSummaryMessage(),
+                chatRoom.getCurrentMode(),
                 false,
                 chatRoom.getCreatedAt(),
                 chatRoom.getUpdatedAt());
